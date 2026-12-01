@@ -58,6 +58,9 @@ button, input, select { font: inherit; color: inherit; }
   content: ''; width: 30px; height: 22px; background: linear-gradient(var(--phosphor), var(--phosphor)) 0 62% / 100% 2px no-repeat, var(--bezel);
   box-shadow: inset 0 0 0 3px var(--bezel);
 }
+.top-side { display: flex; align-items: center; gap: 22px; }
+.auto { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); }
+.auto .seg button { padding: 5px 10px; font-size: 12.5px; }
 .hotkey { margin: 0; color: var(--muted); display: flex; align-items: center; gap: 5px; font-size: 13px; }
 kbd {
   font: 600 12px/1 var(--text); padding: 5px 7px 4px; background: var(--surface); color: var(--ink);
@@ -78,7 +81,7 @@ kbd {
   display: flex; justify-content: center; align-items: center;
   box-shadow: 0 1px 0 rgba(18, 20, 26, .06), 0 18px 40px -18px rgba(18, 20, 26, .45);
 }
-.screen {
+.frame .screen {
   position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000;
   transform-origin: 50% 50%;
 }
@@ -203,9 +206,9 @@ kbd {
 .opt output { color: var(--ink); font-variant-numeric: tabular-nums; }
 .opt .seg { display: flex; width: 100%; background: var(--sunk); }
 .opt .seg button { flex: 1; padding: 5px 6px; font-size: 12.5px; }
-.opt select {
-  width: 100%; padding: 7px 9px; background: var(--sunk); border: 1px solid var(--line); font-size: 12.5px; border-radius: 0;
-}
+.opt .seg.stack { flex-direction: column; }
+.opt .seg.stack button { text-align: left; padding: 6px 9px; font-size: 12px; letter-spacing: .01em; }
+.seg.stack .thumb { top: 0; bottom: auto; left: 3px; right: 3px; }
 .opt.inline { display: flex; align-items: center; justify-content: space-between; }
 .opt.inline .lbl { margin: 0; }
 .warn-line { margin: 0; font-size: 12.5px; color: #b3142a; padding-left: 10px; border-left: 3px solid var(--pixel); }

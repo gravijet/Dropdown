@@ -157,12 +157,17 @@
         { key: 'strength', type: 'range', label: 'Stärke', min: 10, max: 95, step: 1, unit: ' %', def: 40 },
         { key: 'tear', type: 'toggle', label: 'Bildriss', def: true }] },
 
-    { id: 'hair', group: 'Auf dem Glas', kind: 'overlay', name: 'Haar', hint: 'Ein Haar klebt am Bildschirm',
+    { id: 'blur', group: 'Bildsignal', kind: 'overlay', live: true, name: 'Unscharf', hint: 'Alles leicht verschwommen, wie bei falscher Auflösung',
+      options: [{ key: 'amount', type: 'range', label: 'Stärke', min: 0.3, max: 6, step: 0.1, unit: ' px', def: 1.1 }] },
+    { id: 'pixel', group: 'Bildsignal', kind: 'overlay', live: true, name: 'Pixelig', hint: 'Grobe Pixel, als käme das Bild in zu kleiner Auflösung',
       options: [
-        { key: 'count', type: 'range', label: 'Anzahl', min: 1, max: 5, step: 1, def: 1 },
-        { key: 'length', type: 'range', label: 'Länge', min: 60, max: 900, step: 10, unit: ' px', def: 340 },
-        { key: 'color', type: 'choice', label: 'Farbe', choices: [['dark', 'Dunkel'], ['blond', 'Blond'], ['red', 'Rot'], ['grey', 'Grau']], def: 'dark' },
-        SEED] },
+        { key: 'size', type: 'range', label: 'Pixelgröße', min: 2, max: 24, step: 1, unit: ' px', def: 3 },
+        { key: 'look', type: 'choice', label: 'Art', choices: [['soft', 'Weich hochskaliert'], ['hard', 'Kantig']], def: 'soft' }] },
+    { id: 'tint', group: 'Bildsignal', kind: 'overlay', live: true, name: 'Farbstich', hint: 'Eine Grundfarbe fehlt, wie bei einem lockeren Kabel',
+      options: [
+        { key: 'color', type: 'choice', label: 'Stich', choices: [['yellow', 'Gelb'], ['cyan', 'Türkis'], ['magenta', 'Magenta'], ['green', 'Grün']], def: 'yellow' },
+        { key: 'amount', type: 'range', label: 'Stärke', min: 10, max: 100, step: 1, unit: ' %', def: 40 }] },
+
     { id: 'dust', group: 'Auf dem Glas', kind: 'overlay', name: 'Staub', hint: 'Staubkörner und Fusseln auf dem Glas',
       options: [
         { key: 'count', type: 'range', label: 'Anzahl', min: 1, max: 150, step: 1, def: 9 },
@@ -506,37 +511,6 @@
     return t.clear;
   };
 
-  R.hair = (el, o, env) => {
-    const ctx = canvas(el, env);
-    const r = rng(o.seed);
-    const COL = { dark: [24, 18, 14], blond: [176, 138, 82], red: [128, 52, 26], grey: [160, 158, 154] };
-    const [cr, cg, cb] = COL[o.color];
-    for (let n = 0; n < o.count; n++) {
-      let x = between(r, env.W * 0.12, env.W * 0.88), y = between(r, env.H * 0.12, env.H * 0.85);
-      let ang = r() * Math.PI * 2, k = (r() - 0.5) * 0.03;
-      const len = o.length * between(r, 0.75, 1.15), pts = [[x, y]];
-      for (let d = 0; d < len; d += 2) {
-        k += (r() - 0.5) * 0.006; k *= 0.985; // curvature drifts smoothly: natural curl
-        if (r() < 0.01) k += (r() - 0.5) * 0.08; // occasional kink
-        ang += k; x += Math.cos(ang) * 2; y += Math.sin(ang) * 2;
-        pts.push([x, y]);
-      }
-      const path = (dx, dy) => { ctx.beginPath(); pts.forEach(([X, Y], i) => (i ? ctx.lineTo(X + dx, Y + dy) : ctx.moveTo(X + dx, Y + dy))); };
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.save(); ctx.filter = 'blur(1.6px)'; path(1.6, 2.4); ctx.strokeStyle = 'rgba(0,0,0,.14)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
-      const w0 = 1.35, last = pts.length - 1;
-      for (let i = 1; i < pts.length; i++) {
-        const t = i / last;
-        ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.lineWidth = w0 * (1 - 0.72 * t); // thick at the root, fine at the tip
-        ctx.strokeStyle = `rgba(${cr},${cg},${cb},${0.95 - 0.25 * t})`;
-        ctx.stroke();
-      }
-      path(-0.35, -0.35); ctx.strokeStyle = `rgba(255,255,255,${o.color === 'dark' ? 0.12 : 0.22})`; ctx.lineWidth = 0.35; ctx.stroke();
-    }
-    return null;
-  };
-
   R.dust = (el, o, env) => {
     const ctx = canvas(el, env);
     const r = rng(o.seed);
@@ -567,6 +541,85 @@
     }
     return null;
   };
+
+  // ---------- live picture: blur, pixel and tint share one copy of the screen ----------
+  // Live it is a screen capture (the overlay window is excluded from capture), in the preview the screenshot.
+  function surface(container, env) {
+    if (container.__dd) return container.__dd;
+    const host = div(container, 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1');
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(env.W * env.dpr)); cv.height = Math.max(1, Math.round(env.H * env.dpr));
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    host.appendChild(cv);
+    const ctx = cv.getContext('2d'), small = document.createElement('canvas'), sctx = small.getContext('2d');
+    const parts = new Map();
+    let src = null, stream = null, dead = false;
+
+    function paint() {
+      if (!src || dead) return;
+      const W = cv.width, H = cv.height;
+      let px = 1, smooth = true, blur = 0, tint = [1, 1, 1];
+      for (const p of parts.values()) {
+        if (p.pixel) { px = p.pixel * env.dpr; smooth = p.smooth; }
+        if (p.blur) blur += p.blur;
+        if (p.tint) tint = tint.map((v, i) => v * p.tint[i]);
+      }
+      if (px > 1) {
+        const w = Math.max(1, Math.round(W / px)), h = Math.max(1, Math.round(H / px));
+        if (small.width !== w || small.height !== h) { small.width = w; small.height = h; }
+        sctx.drawImage(src, 0, 0, w, h);
+        ctx.imageSmoothingEnabled = smooth;
+        ctx.drawImage(small, 0, 0, W, H);
+      } else ctx.drawImage(src, 0, 0, W, H);
+      if (tint.some((v) => v < 1)) { // multiplying with a colour removes part of one channel, like a loose pin
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = `rgb(${tint.map((v) => Math.round(v * 255)).join(',')})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      cv.style.filter = blur ? `blur(${blur}px)` : '';
+      // blur fades out at the canvas edge; growing it slightly keeps the edges covered
+      cv.style.transform = blur ? `scale(${1 + (4 * blur) / env.W}, ${1 + (4 * blur) / env.H})` : '';
+    }
+
+    if (env.preview) {
+      if (env.shot) loadImage(env.shot).then((img) => { src = img; paint(); }).catch(() => {});
+    } else if (env.sourceId && navigator.mediaDevices) {
+      navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: {
+        chromeMediaSource: 'desktop', chromeMediaSourceId: env.sourceId,
+        maxWidth: cv.width, maxHeight: cv.height, maxFrameRate: 60 } } }).then((s) => {
+        if (dead) return s.getTracks().forEach((t) => t.stop());
+        stream = s;
+        const v = document.createElement('video');
+        v.muted = true; v.srcObject = s;
+        const frame = () => { if (dead) return; paint(); v.requestVideoFrameCallback(frame); };
+        v.play().then(() => { src = v; v.requestVideoFrameCallback(frame); });
+      }).catch((e) => console.error('[Dropdown] screen capture failed', e));
+    }
+
+    return (container.__dd = {
+      set(id, p) { parts.set(id, p); paint(); },
+      drop(id) {
+        parts.delete(id);
+        if (parts.size) return paint();
+        dead = true;
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+        host.remove();
+        delete container.__dd;
+      },
+    });
+  }
+  function liveLayer(id, part) {
+    return (el, o, env) => {
+      const S = surface(el.parentNode, env);
+      S.set(id, part(o));
+      return () => S.drop(id);
+    };
+  }
+  R.blur = liveLayer('blur', (o) => ({ blur: o.amount }));
+  R.pixel = liveLayer('pixel', (o) => ({ pixel: o.size, smooth: o.look === 'soft' }));
+  const TINT = { yellow: [1, 1, 0], cyan: [0, 1, 1], magenta: [1, 0, 1], green: [0.4, 1, 0.4] };
+  R.tint = liveLayer('tint', (o) => ({ tint: TINT[o.color].map((v) => 1 - (1 - v) * (o.amount / 100)) }));
 
   R.activate = (el, o) => {
     const t = o.lang === 'de'
@@ -688,7 +741,7 @@
 
   function mountLayer(container, id, opts, env) {
     const def = DEFS.find((d) => d.id === id);
-    const el = div(container, `position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:${def.kind === 'screen' ? 1 : 2 + DEFS.indexOf(def)}`);
+    const el = div(container, `position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:${def.kind === 'screen' ? 1 : 3 + DEFS.indexOf(def)}`);
     if (def.kind === 'screen') el.style.pointerEvents = 'auto';
     const o = Object.assign(defaults(id), opts);
     let stop = null;

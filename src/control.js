@@ -13,6 +13,7 @@
     const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (saved) Object.assign(state, saved);
   } catch { /* first start or blocked storage: defaults */ }
+  if (!E.DEFS.some((d) => d.id === state.sel)) state.sel = 'line';
   for (const d of E.DEFS) state.opts[d.id] = Object.assign(E.defaults(d.id), state.opts[d.id]);
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* ignore */ } };
   const def = (id) => E.DEFS.find((d) => d.id === id);
@@ -27,8 +28,10 @@
     pressure: '<circle cx="20" cy="13" r="9" fill="none" stroke="#ffd679" stroke-width="1.4" opacity=".7"/><circle cx="20" cy="13" r="6.5" fill="none" stroke="#6effc0" stroke-width="1.2" opacity=".6"/><circle cx="20" cy="13" r="4" fill="#5a3a7a" opacity=".6"/>',
     bleed: '<defs><radialGradient id="gb"><stop offset="0" stop-color="#fff3cf" stop-opacity=".8"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient></defs><ellipse cx="0" cy="0" rx="14" ry="9" fill="url(#gb)"/><ellipse cx="40" cy="26" rx="16" ry="9" fill="url(#gb)"/><ellipse cx="40" cy="2" rx="8" ry="6" fill="url(#gb)"/>',
     burnin: '<rect x="6" y="5" width="20" height="13" fill="none" stroke="#c9a7c0" stroke-width="1" opacity=".55"/><rect x="0" y="21" width="40" height="5" fill="#c9a7c0" opacity=".4"/><rect x="11" y="9" width="20" height="13" fill="none" stroke="#fff" stroke-width="1"/>',
+    blur: '<defs><filter id="gblur"><feGaussianBlur stdDeviation="1.1"/></filter></defs><g filter="url(#gblur)"><rect x="8" y="6" width="14" height="9" fill="#5b8cff"/><path d="M8 19h24M8 22h16" stroke="#fff" stroke-width="1.6"/></g>',
+    pixel: '<rect x="8" y="6" width="5" height="5" fill="#5b8cff"/><rect x="13" y="6" width="5" height="5" fill="#8fb0ff"/><rect x="18" y="11" width="5" height="5" fill="#5b8cff"/><rect x="8" y="11" width="5" height="5" fill="#2b4fae"/><rect x="23" y="11" width="5" height="5" fill="#fff"/><rect x="13" y="16" width="5" height="5" fill="#fff"/><rect x="28" y="16" width="5" height="5" fill="#8fb0ff"/>',
+    tint: '<rect width="40" height="26" fill="#e9e04a" opacity=".3"/><rect x="8" y="6" width="14" height="9" fill="#d7d23a"/><path d="M8 19h24M8 22h16" stroke="#fff6a0" stroke-width="1.6"/>',
     flicker: '<rect x="0" y="0" width="40" height="26" fill="#fff" opacity=".18"/><rect x="0" y="9" width="40" height="5" fill="#000"/><rect x="0" y="16" width="40" height="2" fill="#fff" opacity=".5"/>',
-    hair: '<path d="M6 20c6-3 9-14 16-12s3 9 9 8 6-9 8-10" fill="none" stroke="#e8e0d8" stroke-width="1" stroke-linecap="round"/>',
     dust: '<g fill="#e4e2de"><circle cx="8" cy="7" r="1.2"/><circle cx="25" cy="5" r=".8"/><circle cx="31" cy="18" r="1.6"/><circle cx="14" cy="19" r=".9"/><circle cx="20" cy="12" r=".6"/></g><path d="M3 22c2-1 3 1 5 0" stroke="#e4e2de" stroke-width=".6" fill="none"/>',
     activate: '<rect x="20" y="15" width="16" height="2.2" fill="#c4c4c4" opacity=".7"/><rect x="20" y="19" width="18" height="1.4" fill="#c4c4c4" opacity=".55"/>',
     bsod: '<rect width="40" height="26" fill="#0078d7"/><text x="5" y="12" fill="#fff" font-size="9" font-family="Segoe UI">:(</text><rect x="5" y="15" width="24" height="1.5" fill="#fff"/><rect x="5" y="18" width="18" height="1.5" fill="#fff"/><rect x="5" y="21" width="3" height="3" fill="#fff"/>',
@@ -110,10 +113,8 @@
       wrap.innerHTML = `<div class="lbl" id="${uid}">${opt.label}</div>`;
       wrap.appendChild(segmented(opt.choices, o[opt.key], uid, (v) => { o[opt.key] = v; changed(d.id); }));
     } else if (opt.type === 'select') {
-      wrap.innerHTML = `<label for="${uid}">${opt.label}</label><select id="${uid}">${opt.choices.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
-      const sel = wrap.querySelector('select');
-      sel.value = o[opt.key];
-      sel.addEventListener('change', () => { o[opt.key] = sel.value; changed(d.id); });
+      wrap.innerHTML = `<div class="lbl" id="${uid}">${opt.label}</div>`;
+      wrap.appendChild(segmented(opt.choices, o[opt.key], uid, (v) => { o[opt.key] = v; changed(d.id); }, true));
     } else if (opt.type === 'toggle') {
       wrap.className = 'opt inline';
       wrap.innerHTML = `<span class="lbl" id="${uid}">${opt.label}</span><label class="switch"><input type="checkbox" role="switch" aria-labelledby="${uid}"><span></span></label>`;
@@ -137,9 +138,9 @@
     return wrap;
   }
 
-  function segmented(choices, value, labelledBy, onPick) {
+  function segmented(choices, value, labelledBy, onPick, stacked = false) {
     const seg = document.createElement('div');
-    seg.className = 'seg';
+    seg.className = stacked ? 'seg stack' : 'seg';
     seg.setAttribute('role', 'radiogroup');
     if (labelledBy) seg.setAttribute('aria-labelledby', labelledBy);
     const thumb = document.createElement('i');
@@ -147,8 +148,8 @@
     seg.appendChild(thumb);
     const place = (b, animate) => {
       if (!animate) thumb.style.transition = 'none';
-      thumb.style.width = `${b.offsetWidth}px`;
-      thumb.style.transform = `translateX(${b.offsetLeft}px)`;
+      if (stacked) { thumb.style.height = `${b.offsetHeight}px`; thumb.style.transform = `translateY(${b.offsetTop}px)`; }
+      else { thumb.style.width = `${b.offsetWidth}px`; thumb.style.transform = `translateX(${b.offsetLeft}px)`; }
       if (!animate) requestAnimationFrame(() => { thumb.style.transition = ''; });
     };
     const buttons = choices.map(([v, l]) => {
@@ -162,7 +163,7 @@
         place(b, true); onPick(v);
       });
       b.addEventListener('keydown', (e) => {
-        const i = buttons.indexOf(b), n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        const i = buttons.indexOf(b), n = /Right|Down/.test(e.key) ? 1 : /Left|Up/.test(e.key) ? -1 : 0;
         if (!n) return;
         const next = buttons[(i + n + buttons.length) % buttons.length];
         next.focus(); next.click();
@@ -170,7 +171,7 @@
       seg.appendChild(b);
       return b;
     });
-    const sync = () => { const b = buttons.find((x) => x.getAttribute('aria-checked') === 'true'); if (b && b.offsetWidth) place(b, false); };
+    const sync = () => { const b = buttons.find((x) => x.getAttribute('aria-checked') === 'true'); if (b && b.offsetHeight) place(b, false); };
     new ResizeObserver(sync).observe(seg);
     return seg;
   }
@@ -271,8 +272,22 @@
   $('delay').replaceWith(Object.assign(segmented(DELAYS, state.delay, null, (v) => { state.delay = v; updateApplyLabel(); save(); }), { id: 'delay', ariaLabel: 'Start' }));
   document.querySelector('.go .seg').classList.add('delay');
 
+  // autostart: off, open the app, or show the last applied defect straight after logon
+  const AUTO = [['off', 'Aus'], ['open', 'App öffnen'], ['apply', 'Fehler zeigen']];
+  const layersNow = () => active().map((d) => ({ id: d.id, kind: d.kind, opts: state.opts[d.id] }));
+  function renderAuto(mode) {
+    const seg = segmented(AUTO, mode, 'auto-lbl', async (v) => {
+      const r = await window.dropdown.setAutostart(v, layersNow());
+      if (r.ok) toast(v === 'off' ? 'Autostart aus' : v === 'open' ? 'Dropdown startet mit Windows' : 'Nach der Anmeldung erscheint das aktuelle Fehlerbild');
+      else { toast('Autostart braucht Administratorrechte'); renderAuto(r.mode); }
+    });
+    seg.id = 'auto';
+    $('auto').replaceWith(seg);
+  }
+  window.dropdown.autostart().then(renderAuto);
+
   $('apply').addEventListener('click', async () => {
-    const layers = active().map((d) => ({ id: d.id, kind: d.kind, opts: state.opts[d.id] }));
+    const layers = layersNow();
     if (!layers.length) return;
     $('apply').disabled = true;
     // the preview switches off like a panel losing power: collapses to a line, then the window leaves

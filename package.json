@@ -6,7 +6,10 @@
   "scripts": {
     "start": "electron .",
     "test": "node test/effects.test.js",
-    "dist": "electron-builder --win portable"
+    "helper": "node scripts/build-helper.js",
+    "prestart": "npm run helper",
+    "predist": "npm run helper",
+    "dist": "electron-builder --win nsis"
   },
   "author": "",
   "license": "UNLICENSED",
@@ -31,8 +34,24 @@
       "node_modules/@fontsource-variable/**/*latin-wght-normal.woff2"
     ],
     "win": {
-      "target": "portable",
-      "icon": "build/icon.png"
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "requestedExecutionLevel": "requireAdministrator"
+    },
+    "extraResources": [
+      {
+        "from": "bin/keyblock.exe",
+        "to": "keyblock.exe"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Dropdown",
+      "artifactName": "Dropdown-Setup-${version}.${ext}"
     }
   }
 }
