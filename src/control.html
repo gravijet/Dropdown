@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>Dropdown</title>
+<link rel="stylesheet" href="control.css">
+</head>
+<body>
+<header class="top">
+  <h1 class="brand">Dropdown</h1>
+  <p class="hotkey">Beenden mit <kbd>Strg</kbd><kbd>Alt</kbd><kbd>Umschalt</kbd><kbd>E</kbd></p>
+</header>
+
+<main class="app">
+  <section class="preview" aria-label="Vorschau">
+    <div class="monitor">
+    <div class="frame" id="frame">
+      <div class="screen" id="screen">
+        <div class="stage" id="stage">
+          <img class="shot" id="shot" alt="">
+          <div class="layers" id="layers"></div>
+        </div>
+        <div class="scan" id="scan" aria-hidden="true"></div>
+        <div class="skeleton" id="skeleton" aria-hidden="true"></div>
+      </div>
+    </div>
+    <p class="note" id="note">Vorschau auf deinem aktuellen Bildschirm</p>
+    </div>
+
+    <div class="bar">
+      <ul class="chips" id="chips" aria-label="Aktive Fehler"></ul>
+      <div class="go">
+        <div class="seg delay" id="delay" role="radiogroup" aria-label="Start"></div>
+        <button class="apply" id="apply" disabled>Anwenden</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="catalog" id="catalog" aria-label="Fehlerbilder"></aside>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="effects.js"></script>
+<script src="control.js"></script>
+</body>
+</html>
