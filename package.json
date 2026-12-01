@@ -10,7 +10,7 @@
     "prestart": "npm run helper",
     "predist": "npm run helper",
     "dist": "electron-builder --win nsis",
-    "release": "electron-builder --win nsis --publish always",
+    "release": "node scripts/release.js",
     "prerelease": "npm run helper"
   },
   "author": "",
@@ -34,6 +34,8 @@
       "main.js",
       "src/**",
       "build/icon.png",
+      "node_modules/**/*",
+      "!node_modules/@fontsource-variable/**/*",
       "node_modules/@fontsource-variable/**/*latin-wght-normal.woff2"
     ],
     "win": {
