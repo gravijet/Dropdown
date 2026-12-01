@@ -2,3 +2,5 @@ node_modules/
 dist/
 bin/
 site/effects.js
+media/out/
+media/sheet.png

@@ -12,6 +12,7 @@
 <link rel="icon" href="icon.png">
 <link rel="preload" href="fonts/sofia-sans-condensed.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#probieren">Zum Ausprobieren springen</a>
@@ -22,16 +23,36 @@
 </header>
 
 <main id="top">
-  <section class="ch hero" data-tone="paper">
-    <h1 class="mega" aria-label="Dein Bildschirm ist kaputt.">
-      <span class="ln"><span>Dein Bildschirm</span></span>
-      <span class="ln"><span>ist kaputt.</span></span>
-    </h1>
-    <div class="hero-foot">
-      <p class="lede"><strong>Ist er nicht.</strong> Den Strich da haben wir gemacht. Dropdown lässt jeden Windows-PC aussehen, als wäre er hinüber, bis jemand <kbd>Strg</kbd> <kbd>Alt</kbd> <kbd>Umschalt</kbd> <kbd>E</kbd> drückt. Am besten du.</p>
-      <div class="hero-act">
-        <a class="btn" href="https://github.com/drhochunendlich/Dropdown/releases/latest" data-download>Für Windows herunterladen</a>
-        <a class="quiet" href="#probieren">Erst hier ausprobieren</a>
+  <section class="film" id="film">
+    <div class="film-stage">
+      <div class="film-view">
+        <img class="film-still" src="media/1200/f0000.webp" alt="Ein Laptop mit der Dropdown-App. Beim Scrollen zerspringt das Bild in Scherben, dahinter erscheint der Bluescreen." width="1200" height="900" fetchpriority="high">
+        <canvas class="film-canvas" aria-hidden="true"></canvas>
+      </div>
+      <div class="film-text">
+        <article class="beat" data-from="0" data-to="0.25">
+          <h1 class="mega" aria-label="Dein Bildschirm ist kaputt.">
+            <span class="ln"><span>Dein Bildschirm</span></span>
+            <span class="ln"><span>ist kaputt.</span></span>
+          </h1>
+          <p class="lede"><strong>Ist er nicht.</strong> Den Strich da haben wir gemacht. Dropdown lässt jeden Windows-PC aussehen, als wäre er hinüber.</p>
+          <div class="hero-act">
+            <a class="btn" href="https://github.com/drhochunendlich/Dropdown/releases/latest" data-download>Für Windows herunterladen</a>
+            <a class="quiet" href="#probieren">Erst hier ausprobieren</a>
+          </div>
+        </article>
+        <article class="beat" data-from="0.25" data-to="0.55">
+          <h2 class="mega">Sieht aber so aus.</h2>
+          <p class="lede">Pixelfehler, Sprünge im Glas, Bluescreen mit Neustarts. Taskleiste, Windows-Taste und Task-Manager sind währenddessen gesperrt.</p>
+        </article>
+        <article class="beat" data-from="0.55" data-to="0.78">
+          <h2 class="mega">Dann drückt jemand vier Tasten.</h2>
+          <p class="lede"><kbd>Strg</kbd> <kbd>Alt</kbd> <kbd>Umschalt</kbd> <kbd>E</kbd>. Der einzige Ausweg. Idealerweise bist das du.</p>
+        </article>
+        <article class="beat" data-from="0.78" data-to="1.01">
+          <h2 class="mega">Als wäre nie was gewesen.</h2>
+          <p class="lede">Für den Bildschirm jedenfalls.</p>
+        </article>
       </div>
     </div>
   </section>

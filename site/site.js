@@ -194,6 +194,101 @@
   }, { threshold: 0.2 });
   document.querySelectorAll('.ch:not(.hero)').forEach((s) => { s.classList.add('later'); reveal.observe(s); });
 
+  // ---------- film: the rendered laptop, one frame per scroll position ----------
+  (() => {
+    const film = document.getElementById('film');
+    const canvas = film.querySelector('.film-canvas');
+    const view = film.querySelector('.film-view');
+    const beats = [...film.querySelectorAll('.beat')];
+    const ctx = canvas.getContext('2d');
+    const N = 140;
+    const dir = `media/${innerWidth < 700 ? 640 : 1200}/`;
+    const imgs = new Array(N);
+    // story beats in frames: the hit, the Bluescreen, the four keys, the shards flying home
+    const toneAt = (f) => (f < 44 ? 'paper' : f < 76 ? 'blue' : f < 106 ? 'red' : 'paper');
+    let cur = 0, target = 0, raf = 0, visible = true, inFilm = true;
+
+    const load = (i) => new Promise((res) => {
+      if (imgs[i]) return res();
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = () => { imgs[i] = im; res(); };
+      im.onerror = res;
+      im.src = `${dir}f${String(i).padStart(4, '0')}.webp`;
+    });
+    const nearest = (i) => {
+      for (let d = 0; d < N; d++) { if (imgs[i - d]) return imgs[i - d]; if (imgs[i + d]) return imgs[i + d]; }
+      return null;
+    };
+
+    function size() {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+      draw();
+    }
+    function draw() {
+      const i = Math.floor(cur), f = cur - i;
+      const a = imgs[i] || nearest(i);
+      if (!a) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(a, 0, 0, canvas.width, canvas.height);
+      const b = imgs[i + 1];
+      if (f > 0.01 && b) { ctx.globalAlpha = f; ctx.drawImage(b, 0, 0, canvas.width, canvas.height); }
+    }
+    function tick() {
+      raf = 0;
+      cur += (target - cur) * (reduced ? 1 : 0.16);
+      if (Math.abs(target - cur) < 0.01) cur = target;
+      draw();
+      if (cur !== target && visible) raf = requestAnimationFrame(tick);
+    }
+    function onScroll() {
+      const r = film.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+      target = Math.round(p * (N - 1));
+      beats.forEach((b) => {
+        const on = p >= +b.dataset.from && p < +b.dataset.to;
+        b.classList.toggle('on', on);
+        b.classList.toggle('past', !on && p >= +b.dataset.to);
+      });
+      inFilm = r.top <= innerHeight * 0.5 && r.bottom >= innerHeight * 0.5;
+      if (inFilm) document.body.dataset.tone = toneAt(target);
+      view.style.setProperty('--shadow', target > 42 && target < 108 ? 0 : 1);
+      if (!raf && visible) raf = requestAnimationFrame(tick);
+    }
+
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) onScroll(); }).observe(film);
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', size);
+
+    // a small tilt towards the pointer: the laptop has weight, the page does not
+    if (!reduced && matchMedia('(hover: hover)').matches) {
+      let tx = 0, ty = 0, rx = 0, ry = 0, tr = 0;
+      const spin = () => {
+        rx += (tx - rx) * 0.08; ry += (ty - ry) * 0.08;
+        canvas.style.transform = `perspective(1400px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        tr = Math.abs(tx - rx) + Math.abs(ty - ry) > 0.01 ? requestAnimationFrame(spin) : 0;
+      };
+      film.addEventListener('pointermove', (e) => {
+        tx = (e.clientY / innerHeight - 0.5) * -5; ty = (e.clientX / innerWidth - 0.5) * 7;
+        if (!tr) tr = requestAnimationFrame(spin);
+      });
+    }
+
+    load(0).then(() => {
+      size(); onScroll();
+      film.classList.add('ready');
+      const key = [43, 60, 90, 116, 139];
+      return Promise.all(key.map(load));
+    }).then(async () => {
+      // the rest in order, a few at a time, so scrolling early still finds its neighbours
+      const rest = [...Array(N).keys()].filter((i) => !imgs[i]);
+      for (let k = 0; k < rest.length; k += 6) { await Promise.all(rest.slice(k, k + 6).map(load)); draw(); }
+    });
+  })();
+
   // ---------- download: straight to the newest installer ----------
   fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
     .then((r) => (r.ok ? r.json() : null))
