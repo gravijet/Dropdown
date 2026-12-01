@@ -1,5 +1,7 @@
 # Dropdown
 
+Website: https://drhochunendlich.github.io/Dropdown/ (Quelle in `site/`, geht bei jedem Push auf main automatisch online)
+
 Lässt den Bildschirm kaputt aussehen: Pixel-Linie, die manchmal grün blitzt, Farbstreifen, tote Pixel, Displaybruch, Druckstelle, Lichthöfe, eingebranntes Bild, Flackern, unscharfes, pixeliges oder farbstichiges Bild, Staub auf dem Glas, „Windows aktivieren“, Bluescreen, Update-Bildschirm und eingefrorenes Bild.
 
 1. Fehler rechts einschalten und einstellen, die Vorschau zeigt sie auf deinem echten Bildschirm.
