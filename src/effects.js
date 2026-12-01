@@ -177,25 +177,25 @@
 
     { id: 'activate', group: 'Windows', kind: 'overlay', name: 'Nicht aktiviert', hint: 'Wasserzeichen „Windows aktivieren“ unten rechts',
       options: [LANG] },
-    { id: 'bsod', group: 'Windows', kind: 'screen', name: 'Bluescreen', hint: 'Absturzbildschirm mit Fortschritt und Neustartschleife',
+    { id: 'bsod', group: 'Windows', kind: 'screen', name: 'Bluescreen', hint: 'Absturz, Neustarts und am Ende die automatische Reparatur',
       options: [
-        { key: 'color', type: 'choice', label: 'Farbe', choices: [['blue', 'Blau'], ['black', 'Schwarz']], def: 'blue' },
+        { key: 'style', type: 'choice', label: 'Aussehen', choices: [['classic', 'Blau mit :('], ['new', 'Schwarz, neu']], def: 'classic' },
         LANG,
         { key: 'code', type: 'select', label: 'Stoppcode', choices: [
           ['CRITICAL_PROCESS_DIED', 'CRITICAL_PROCESS_DIED'], ['IRQL_NOT_LESS_OR_EQUAL', 'IRQL_NOT_LESS_OR_EQUAL'],
           ['SYSTEM_SERVICE_EXCEPTION', 'SYSTEM_SERVICE_EXCEPTION'], ['PAGE_FAULT_IN_NONPAGED_AREA', 'PAGE_FAULT_IN_NONPAGED_AREA'],
           ['DPC_WATCHDOG_VIOLATION', 'DPC_WATCHDOG_VIOLATION'], ['MEMORY_MANAGEMENT', 'MEMORY_MANAGEMENT'],
           ['KMODE_EXCEPTION_NOT_HANDLED', 'KMODE_EXCEPTION_NOT_HANDLED'], ['VIDEO_TDR_FAILURE', 'VIDEO_TDR_FAILURE']], def: 'CRITICAL_PROCESS_DIED' },
-        { key: 'loop', type: 'toggle', label: 'Neustartschleife', def: true },
+        { key: 'after', type: 'choice', label: 'Danach', choices: [['stay', 'Bleibt stehen'], ['loop', 'Neustartschleife'], ['repair', 'Bis zur Reparatur']], def: 'repair' },
         SEED] },
-    { id: 'update', group: 'Windows', kind: 'screen', name: 'Updates', hint: 'Endloses „Arbeiten an Updates“',
+    { id: 'update', group: 'Windows', kind: 'screen', name: 'Updates', hint: '„Arbeiten an Updates“ mit Neustarts zwischendurch',
       options: [
         { key: 'style', type: 'choice', label: 'Version', choices: [['win11', 'Windows 11'], ['win10', 'Windows 10']], def: 'win11' },
         LANG,
         { key: 'start', type: 'range', label: 'Startwert', min: 0, max: 95, step: 1, unit: ' %', def: 12 },
-        { key: 'stuck', type: 'toggle', label: 'Hängt bei 99 %', def: false }] },
+        { key: 'flow', type: 'choice', label: 'Verlauf', choices: [['restart', 'Mit Neustarts'], ['stuck', 'Hängt bei 99 %'], ['undo', 'Scheitert am Ende']], def: 'restart' }] },
     { id: 'freeze', group: 'Windows', kind: 'screen', name: 'Eingefroren', hint: 'Bild bleibt stehen, Klicks bewirken nichts',
-      options: [{ key: 'cursor', type: 'toggle', label: 'Mauszeiger ausblenden', def: false }] },
+      options: [{ key: 'pointer', type: 'choice', label: 'Mauszeiger', choices: [['normal', 'Normal'], ['busy', 'Ladekreis'], ['hidden', 'Weg']], def: 'busy' }] },
   ];
 
   function defaults(id) {
@@ -378,6 +378,16 @@
       grow(ix + Math.cos(ang) * r0 * 0.2, iy + Math.sin(ang) * r0 * 0.2, ang, len, 0);
     }
     radials.sort((a, b) => a - b);
+    for (let i = 0; i < radials.length; i++) {
+      const a1 = radials[i], a2 = radials[(i + 1) % radials.length] + (i + 1 === radials.length ? Math.PI * 2 : 0);
+      const rin = r0 * 0.2, rout = r0 * between(r, 1.1, 2.6);
+      ctx.beginPath();
+      for (let s = 0; s <= 6; s++) { const a = a1 + ((a2 - a1) * s) / 6; ctx.lineTo(ix + Math.cos(a) * rout, iy + Math.sin(a) * rout); }
+      for (let s = 6; s >= 0; s--) { const a = a1 + ((a2 - a1) * s) / 6; ctx.lineTo(ix + Math.cos(a) * rin, iy + Math.sin(a) * rin); }
+      ctx.closePath();
+      ctx.fillStyle = r() < 0.5 ? `rgba(255,255,255,${between(r, 0.025, 0.08)})` : `rgba(0,0,0,${between(r, 0.03, 0.1)})`;
+      ctx.fill();
+    }
     for (const k of [1.3, 2.2, 3.6, 5.4]) {
       for (let i = 0; i < radials.length; i++) {
         if (r() < 0.4 + k * 0.06) continue;
@@ -403,6 +413,18 @@
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const c of cracks) stroke(c, 'rgba(0,0,0,.28)', 1.1, 0.7, 0.8);  // shadow side of the fracture
     for (const c of cracks) stroke(c, `rgba(255,255,255,${between(r, 0.28, 0.45)})`, 0.7, 0, 0); // light caught in the edge
+    for (const c of cracks) {
+      if (r() > 0.22) continue;
+      const [gx, gy] = c[Math.floor(r() * c.length)], gr = between(r, 1.2, 3.2);
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      g.addColorStop(0, `rgba(255,255,255,${between(r, 0.55, 0.95)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+    }
+    for (let i = 0; i < 70 * S; i++) {
+      const a = r() * Math.PI * 2, d = Math.pow(r(), 1.6) * r0 * 1.4;
+      ctx.fillStyle = `rgba(255,255,255,${between(r, 0.15, 0.6)})`;
+      ctx.fillRect(ix + Math.cos(a) * d, iy + Math.sin(a) * d, px * (r() < 0.2 ? 2 : 1), px);
+    }
     return null;
   };
 
@@ -496,7 +518,10 @@
       if (o.tear && Math.random() < 0.35) {
         const hgt = live(20, 160) / (env.preview ? 1 : 1);
         tear.style.top = `${live(0, env.H - hgt)}px`; tear.style.height = `${hgt}px`;
-        tear.style.background = Math.random() < 0.5 ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.16)';
+        const top = parseFloat(tear.style.top), dx = (Math.random() < 0.5 ? -1 : 1) * live(12, 90);
+        tear.style.background = env.shot && Math.random() < 0.75
+          ? `#000 url("${env.shot}") ${dx}px ${-top}px/${env.W}px ${env.H}px no-repeat`
+          : Math.random() < 0.5 ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,.16)';
         tear.style.opacity = '1';
         t.after(live(30, 120), () => { tear.style.opacity = '0'; });
       }
@@ -633,63 +658,191 @@
 
   const BSOD_TEXT = {
     en: { main: "Your PC ran into a problem and needs to restart. We're just collecting some error info, and then we'll restart for you.",
+      short: 'Your device ran into a problem and needs to restart.',
       pct: (p) => `${p}% complete`, info: 'For more information about this issue and possible fixes, visit https://www.windows.com/stopcode',
       call: 'If you call a support person, give them this info:', stop: 'Stop code', failed: 'What failed' },
     de: { main: 'Auf Ihrem PC ist ein Problem aufgetreten. Er muss neu gestartet werden. Es werden einige Fehlerinformationen gesammelt, und dann wird ein Neustart für Sie ausgeführt.',
+      short: 'Auf Ihrem Gerät ist ein Problem aufgetreten. Es muss neu gestartet werden.',
       pct: (p) => `${p} % abgeschlossen`, info: 'Weitere Informationen zu diesem Problem und möglichen Korrekturen finden Sie unter https://www.windows.com/stopcode',
       call: 'Geben Sie diese Informationen an, wenn Sie sich an einen Supportmitarbeiter wenden:', stop: 'Stoppcode', failed: 'Fehler bei' },
   };
-  const FAILED = { SYSTEM_SERVICE_EXCEPTION: 'win32kfull.sys', PAGE_FAULT_IN_NONPAGED_AREA: 'Ntfs.sys', VIDEO_TDR_FAILURE: 'nvlddmkm.sys', KMODE_EXCEPTION_NOT_HANDLED: 'ndis.sys' };
+  const FAILED = { SYSTEM_SERVICE_EXCEPTION: 'win32kfull.sys', PAGE_FAULT_IN_NONPAGED_AREA: 'Ntfs.sys', VIDEO_TDR_FAILURE: 'nvlddmkm.sys', KMODE_EXCEPTION_NOT_HANDLED: 'ndis.sys', DPC_WATCHDOG_VIOLATION: 'storport.sys', IRQL_NOT_LESS_OR_EQUAL: 'tcpip.sys' };
+  const WINRE = {
+    de: { prep: 'Automatische Reparatur wird vorbereitet', diag: 'PC wird diagnostiziert', title: 'Automatische Reparatur', sub: 'Der PC wurde nicht ordnungsgemäß gestartet.',
+      body: 'Klicken Sie auf „Neu starten“, um den PC neu zu starten. Dadurch lässt sich das Problem manchmal beheben. Sie können auch auf „Erweiterte Optionen“ klicken, um andere Optionen zum Reparieren des PCs auszuprobieren.',
+      log: 'Protokolldatei: C:\\WINDOWS\\System32\\Logfiles\\Srt\\SrtTrail.txt', adv: 'Erweiterte Optionen', restart: 'Neu starten', choose: 'Option auswählen',
+      tiles: [['Fortsetzen', 'Beenden und mit Windows 11 fortfahren'], ['Problembehandlung', 'PC zurücksetzen oder erweiterte Optionen anzeigen'], ['PC ausschalten', '']], wait: 'Bitte warten' },
+    en: { prep: 'Preparing Automatic Repair', diag: 'Diagnosing your PC', title: 'Automatic Repair', sub: 'Your PC did not start correctly',
+      body: 'Press "Restart" to restart your PC, which can sometimes fix the problem. You can also press "Advanced options" to try other options to repair your PC.',
+      log: 'Log file: C:\\WINDOWS\\System32\\Logfiles\\Srt\\SrtTrail.txt', adv: 'Advanced options', restart: 'Restart', choose: 'Choose an option',
+      tiles: [['Continue', 'Exit and continue to Windows 11'], ['Troubleshoot', 'Reset your PC or see advanced options'], ['Turn off your PC', '']], wait: 'Please wait' },
+  };
 
-  function bootScreen(el, f) {
-    const s = div(el, 'position:absolute;inset:0;background:#000');
-    const logo = div(s, `position:absolute;left:50%;top:${38}%;width:${118 * f}px;height:${118 * f}px;transform:translate(-50%,-50%);display:grid;grid-template-columns:1fr 1fr;gap:${5 * f}px`);
-    for (let i = 0; i < 4; i++) div(logo, 'background:linear-gradient(160deg,#3cc4ff,#0a72d9)');
-    ring(s, 46 * f, `position:absolute;left:50%;top:76%;transform:translate(-50%,-50%)`);
+  function blank(el) { el.innerHTML = ''; return div(el, 'position:absolute;inset:0;background:#000'); }
+
+  // Firmware hands over to Windows: logo first, the dots follow a moment later, optional caption below them.
+  function bootScreen(el, f, t, caption, w10) {
+    const s = blank(el);
+    const logo = div(s, `position:absolute;left:50%;top:40%;width:${(w10 ? 150 : 118) * f}px;height:${(w10 ? 150 : 118) * f}px;transform:translate(-50%,-50%)${w10 ? ' perspective(600px) rotateY(-24deg)' : ''};display:grid;grid-template-columns:1fr 1fr;gap:${5 * f}px`);
+    for (let i = 0; i < 4; i++) div(logo, w10 ? 'background:#0a8fe8' : 'background:linear-gradient(160deg,#3cc4ff,#0a72d9)');
+    const r = ring(s, 46 * f, `position:absolute;left:50%;top:${caption ? 66 : 76}%;transform:translate(-50%,-50%);opacity:0;transition:opacity .5s`);
+    t.after(live(900, 1800), () => { r.style.opacity = '1'; });
+    if (caption) div(s, `position:absolute;left:0;right:0;top:74%;text-align:center;color:#fff;font:300 ${21 * f}px "Segoe UI",sans-serif`, caption);
     return s;
+  }
+
+  // The last frame hangs, one band jumps sideways like a GPU stall, then the panel goes black.
+  function crashIn(el, env, t, then) {
+    if (env.preview || !env.shot) return then();
+    const bg = `url("${env.shot}") 0 0/${env.W}px ${env.H}px no-repeat`;
+    div(el, `position:absolute;inset:0;background:#000 ${bg}`);
+    t.after(live(600, 1300), () => {
+      for (let i = 0, n = 1 + Math.floor(Math.random() * 2); i < n; i++) {
+        const h = live(14, 120), top = live(0, env.H - h), dx = (Math.random() < 0.5 ? -1 : 1) * live(10, 70);
+        div(el, `position:absolute;left:0;right:0;top:${top}px;height:${h}px;background:#000 url("${env.shot}") ${dx}px ${-top}px/${env.W}px ${env.H}px no-repeat`);
+      }
+      t.after(live(250, 700), () => { blank(el); t.after(live(300, 900), then); });
+    });
+  }
+
+  function qrCanvas(seed, f, env, fg) {
+    const q = document.createElement('canvas');
+    const m = qrMatrix(seed), cell = Math.max(1, Math.round(4.3 * f * env.dpr)), pad = cell;
+    q.width = q.height = m.length * cell + pad * 2;
+    q.style.cssText = `width:${q.width / env.dpr}px;height:${q.height / env.dpr}px;flex:none;image-rendering:pixelated`;
+    const qc = q.getContext('2d');
+    qc.fillStyle = '#fff'; qc.fillRect(0, 0, q.width, q.height);
+    qc.fillStyle = fg;
+    m.forEach((rowm, y) => rowm.forEach((v, x) => v && qc.fillRect(pad + x * cell, pad + y * cell, cell, cell)));
+    return q;
   }
 
   R.bsod = (el, o, env) => {
     const f = env.H / 1080;
-    const T = BSOD_TEXT[o.lang];
+    const T = BSOD_TEXT[o.lang], W = WINRE[o.lang];
+    const font = 'font-family:"Segoe UI Light","Segoe UI",sans-serif;font-weight:300;color:#fff';
     el.style.cursor = 'none';
     const t = timers();
-    const screen = () => {
+    let crashes = 0;
+
+    const crash = () => {
       el.innerHTML = '';
-      const bg = div(el, `position:absolute;inset:0;background:${o.color === 'blue' ? '#0078d7' : '#000'};color:#fff;font-family:"Segoe UI Light","Segoe UI",sans-serif;font-weight:300`);
-      const col = div(bg, `position:absolute;left:${env.W * 0.1}px;top:${env.H * 0.205}px;width:${Math.min(env.W * 0.8, 830 * f)}px`);
-      div(col, `font-size:${152 * f}px;line-height:1;margin-bottom:${34 * f}px;margin-left:${-6 * f}px`, ':(');
-      div(col, `font-size:${28.5 * f}px;line-height:1.34`, T.main);
-      const pct = div(col, `font-size:${28.5 * f}px;margin-top:${36 * f}px`, T.pct(0));
-      const row = div(col, `display:flex;align-items:flex-start;gap:${18 * f}px;margin-top:${46 * f}px`);
-      const q = document.createElement('canvas');
-      const m = qrMatrix(o.seed), cell = Math.max(1, Math.round(4.3 * f * env.dpr)), pad = cell * 1;
-      q.width = q.height = m.length * cell + pad * 2;
-      q.style.cssText = `width:${q.width / env.dpr}px;height:${q.height / env.dpr}px;flex:none;image-rendering:pixelated`;
-      const qc = q.getContext('2d');
-      qc.fillStyle = '#fff'; qc.fillRect(0, 0, q.width, q.height);
-      qc.fillStyle = o.color === 'blue' ? '#0078d7' : '#000';
-      m.forEach((rowm, y) => rowm.forEach((v, x) => v && qc.fillRect(pad + x * cell, pad + y * cell, cell, cell)));
-      row.appendChild(q);
-      const info = div(row, `font-size:${15.5 * f}px;line-height:1.4;padding-top:${2 * f}px`);
-      div(info, '', T.info);
-      div(info, `margin-top:${18 * f}px`, T.call);
-      div(info, '', `${T.stop}: ${o.code}`);
-      if (FAILED[o.code]) div(info, '', `${T.failed}: ${FAILED[o.code]}`);
+      el.style.cursor = 'none';
+      crashes++;
+      let pct;
+      if (o.style === 'new') { // 2025 design: black, no face, no QR code
+        const bg = div(el, `position:absolute;inset:0;background:#000;${font}`);
+        const col = div(bg, `position:absolute;left:${env.W * 0.1}px;top:${env.H * 0.36}px;width:${Math.min(env.W * 0.8, 1100 * f)}px`);
+        div(col, `font-size:${30 * f}px;line-height:1.35`, T.short);
+        pct = div(col, `font-size:${30 * f}px;margin-top:${26 * f}px`, T.pct(0));
+        const foot = div(bg, `position:absolute;left:${env.W * 0.1}px;bottom:${env.H * 0.12}px;font-size:${15 * f}px;line-height:1.5;font-weight:400`);
+        div(foot, '', `${T.stop}: ${o.code}`);
+        if (FAILED[o.code]) div(foot, '', `${T.failed}: ${FAILED[o.code]}`);
+      } else {
+        const blue = '#0078d7';
+        const bg = div(el, `position:absolute;inset:0;background:${blue};${font}`);
+        const col = div(bg, `position:absolute;left:${env.W * 0.1}px;top:${env.H * 0.205}px;width:${Math.min(env.W * 0.8, 830 * f)}px`);
+        div(col, `font-size:${152 * f}px;line-height:1;margin-bottom:${34 * f}px;margin-left:${-6 * f}px`, ':(');
+        div(col, `font-size:${28.5 * f}px;line-height:1.34`, T.main);
+        pct = div(col, `font-size:${28.5 * f}px;margin-top:${36 * f}px`, T.pct(0));
+        const row = div(col, `display:flex;align-items:flex-start;gap:${18 * f}px;margin-top:${46 * f}px`);
+        row.appendChild(qrCanvas(o.seed, f, env, blue));
+        const info = div(row, `font-size:${15.5 * f}px;line-height:1.4;padding-top:${2 * f}px`);
+        div(info, '', T.info);
+        div(info, `margin-top:${18 * f}px`, T.call);
+        div(info, '', `${T.stop}: ${o.code}`);
+        if (FAILED[o.code]) div(info, '', `${T.failed}: ${FAILED[o.code]}`);
+      }
+      // the dump is written in uneven bursts: a long 0 %, then jumps
       let p = 0;
       const tick = () => {
-        p = Math.min(100, p + (p === 0 && Math.random() < 0.6 ? 0 : Math.round(live(4, 26))));
+        p = Math.min(100, p + Math.round(live(3, 22)));
         pct.textContent = T.pct(p);
-        if (p < 100) return t.after(live(1500, 6000), tick);
-        if (!o.loop) return;
-        t.after(live(1200, 2500), () => {
-          el.innerHTML = ''; div(el, 'position:absolute;inset:0;background:#000');
-          t.after(live(1500, 3000), () => { el.innerHTML = ''; bootScreen(el, f); t.after(live(6000, 11000), screen); });
-        });
+        if (p < 100) return t.after(live(900, 4200), tick);
+        if (o.after !== 'stay') t.after(live(1200, 2600), reboot);
       };
-      t.after(live(2500, 5000), tick);
+      t.after(live(3500, 8000), tick);
     };
-    screen();
+
+    // after the dump: screen off, firmware, Windows tries again and crashes again
+    const reboot = () => {
+      blank(el);
+      t.after(live(1800, 3200), () => {
+        if (o.after === 'repair' && crashes >= 2) return repairPrep();
+        bootScreen(el, f, t);
+        t.after(live(4500, 9000), crash);
+      });
+    };
+
+    // third failed start: Windows gives up and opens the recovery environment
+    const repairPrep = () => {
+      bootScreen(el, f, t, W.prep);
+      t.after(live(7000, 12000), () => {
+        blank(el);
+        t.after(live(1500, 2500), () => {
+          bootScreen(el, f, t, W.diag);
+          t.after(live(9000, 16000), repair);
+        });
+      });
+    };
+
+    const reBlue = '#0b5cad';
+    const button = (parent, label, filled, onClick) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = label;
+      b.style.cssText = `font:400 ${15 * f}px "Segoe UI",sans-serif;color:${filled ? '#0b5cad' : '#fff'};background:${filled ? '#fff' : 'transparent'};border:${2 * f}px solid #fff;padding:${7 * f}px ${22 * f}px;min-width:${150 * f}px;cursor:default`;
+      b.addEventListener('mousedown', () => { b.style.opacity = '.75'; });
+      b.addEventListener('mouseup', () => { b.style.opacity = '1'; });
+      b.addEventListener('click', onClick);
+      parent.appendChild(b);
+      return b;
+    };
+    const restartFromRe = () => {
+      el.style.cursor = 'none';
+      const s = div(blank(el), `position:absolute;inset:0;background:${reBlue};${font}`);
+      ring(s, 40 * f, 'position:absolute;left:50%;top:46%;transform:translate(-50%,-50%)');
+      div(s, `position:absolute;left:0;right:0;top:53%;text-align:center;font-size:${22 * f}px`, W.wait);
+      t.after(live(2500, 5000), () => { crashes = 0; reboot(); });
+    };
+
+    const repair = () => {
+      el.innerHTML = '';
+      el.style.cursor = 'default';
+      const s = div(el, `position:absolute;inset:0;background:${reBlue};${font}`);
+      const col = div(s, `position:absolute;left:${env.W * 0.13}px;top:${env.H * 0.16}px;width:${Math.min(env.W * 0.74, 1100 * f)}px`);
+      div(col, `font-size:${42 * f}px;margin-bottom:${30 * f}px`, W.title);
+      div(col, `font-size:${26 * f}px;margin-bottom:${22 * f}px`, W.sub);
+      div(col, `font-size:${15.5 * f}px;line-height:1.5;max-width:${760 * f}px`, W.body);
+      div(col, `font-size:${15.5 * f}px;margin-top:${24 * f}px`, W.log);
+      const bar = div(s, `position:absolute;right:${env.W * 0.13}px;bottom:${env.H * 0.14}px;display:flex;gap:${14 * f}px`);
+      button(bar, W.adv, false, choose);
+      button(bar, W.restart, true, restartFromRe);
+    };
+
+    const ICONS = [
+      '<path d="M8 24h28M26 14l10 10-10 10" stroke="#fff" stroke-width="2.4" fill="none"/>',
+      '<path d="M14 34l12-12M24 12a8 8 0 0 0 10 10l-4 4-10-10z" stroke="#fff" stroke-width="2.4" fill="none"/><path d="M10 38l6-6" stroke="#fff" stroke-width="4"/>',
+      '<path d="M24 8v14M15 14a13 13 0 1 0 18 0" stroke="#fff" stroke-width="2.4" fill="none"/>',
+    ];
+    const choose = () => {
+      el.innerHTML = '';
+      el.style.cursor = 'default';
+      const s = div(el, `position:absolute;inset:0;background:${reBlue};${font}`);
+      div(s, `position:absolute;left:${env.W * 0.13}px;top:${env.H * 0.12}px;font-size:${42 * f}px`, W.choose);
+      const list = div(s, `position:absolute;left:${env.W * 0.13}px;top:${env.H * 0.26}px;display:flex;flex-direction:column;gap:${10 * f}px`);
+      W.tiles.forEach(([name, sub], i) => {
+        const tile = div(list, `display:flex;align-items:center;gap:${16 * f}px;padding:${10 * f}px ${16 * f}px;width:${420 * f}px;cursor:default`);
+        tile.innerHTML = `<svg viewBox="0 0 48 48" width="${48 * f}" height="${48 * f}" style="flex:none">${ICONS[i]}</svg>`;
+        const txt = div(tile, '');
+        div(txt, `font-size:${22 * f}px`, name);
+        if (sub) div(txt, `font-size:${13.5 * f}px;opacity:.9`, sub);
+        tile.addEventListener('mouseenter', () => { tile.style.background = 'rgba(255,255,255,.12)'; });
+        tile.addEventListener('mouseleave', () => { tile.style.background = ''; });
+        tile.addEventListener('click', restartFromRe);
+      });
+    };
+
+    crashIn(el, env, t, crash);
     return t.clear;
   };
 
@@ -697,35 +850,69 @@
     const f = env.H / 1080;
     el.style.cursor = 'none';
     const w11 = o.style === 'win11', de = o.lang === 'de';
-    const bg = div(el, `position:absolute;inset:0;background:${w11 ? '#000' : '#0063b1'};color:#fff;font-family:"Segoe UI Light","Segoe UI",sans-serif;font-weight:300;text-align:center`);
-    ring(bg, 58 * f, `position:absolute;left:50%;top:${w11 ? 44 : 40}%;transform:translate(-50%,-50%)`);
-    const text = div(bg, `position:absolute;left:0;right:0;top:${w11 ? 52 : 47}%;font-size:${(w11 ? 22 : 25) * f}px;line-height:1.55`);
-    const l1 = div(text, '');
-    div(text, '', w11
-      ? (de ? 'Lassen Sie den Computer eingeschaltet.' : 'Please keep your computer on.')
-      : (de ? 'Schalten Sie den Computer nicht aus.' : "Don't turn off your computer"));
-    div(bg, `position:absolute;left:0;right:0;bottom:${w11 ? 9 : 8}%;font-size:${(w11 ? 17 : 21) * f}px`, w11
-      ? (de ? 'Der Computer wird möglicherweise mehrmals neu gestartet.' : 'Your computer may restart several times.')
-      : (de ? 'Ihr Computer wird mehrmals neu gestartet.' : 'Your PC will restart several times. Sit back and relax.'));
-    let p = o.start;
-    const show = () => {
-      l1.textContent = w11
-        ? (de ? `Arbeiten an Updates  ${p} %` : `Working on updates  ${p}%`)
-        : (de ? `Arbeiten an Updates  ${p} % abgeschlossen.` : `Working on updates  ${p}% complete.`);
-    };
-    show();
     const t = timers();
-    const step = () => {
-      if (p >= 99) return; // stays at 99 like real updates do
-      p += 1; show();
-      t.after(o.stuck ? live(1500, 7000) : live(15000, 75000), step);
+    const S = {
+      work: (p) => w11 ? (de ? `Arbeiten an Updates  ${p} %` : `Working on updates  ${p}%`) : (de ? `Arbeiten an Updates  ${p} % abgeschlossen.` : `Working on updates  ${p}% complete.`),
+      keep: w11 ? (de ? 'Lassen Sie den Computer eingeschaltet.' : 'Please keep your computer on.') : (de ? 'Schalten Sie den Computer nicht aus.' : "Don't turn off your computer."),
+      foot: w11 ? (de ? 'Der Computer wird möglicherweise mehrmals neu gestartet.' : 'Your computer may restart a few times.') : (de ? 'Ihr Computer wird mehrmals neu gestartet.' : 'Your PC will restart several times. Sit back and relax.'),
+      restarting: de ? 'Wird neu gestartet' : 'Restarting',
+      fail: de ? 'Die Updates konnten nicht abgeschlossen werden.' : "We couldn't complete the updates",
+      undo: de ? 'Änderungen werden rückgängig gemacht.' : 'Undoing changes',
+      off: de ? 'Schalten Sie den Computer nicht aus.' : "Don't turn off your computer",
     };
-    t.after(o.stuck ? 2000 : live(8000, 30000), step);
+    let l1, l2;
+    const page = (a, b, foot) => {
+      el.innerHTML = '';
+      const bg = div(el, `position:absolute;inset:0;background:${w11 ? '#000' : '#0063b1'};color:#fff;font-family:"Segoe UI Light","Segoe UI",sans-serif;font-weight:300;text-align:center`);
+      ring(bg, 58 * f, `position:absolute;left:50%;top:${w11 ? 44 : 40}%;transform:translate(-50%,-50%)`);
+      const text = div(bg, `position:absolute;left:0;right:0;top:${w11 ? 52 : 47}%;font-size:${(w11 ? 22 : 25) * f}px;line-height:1.55;white-space:pre`);
+      l1 = div(text, '', a);
+      l2 = div(text, '', b || '');
+      if (foot) div(bg, `position:absolute;left:0;right:0;bottom:${w11 ? 9 : 8}%;font-size:${(w11 ? 17 : 21) * f}px`, S.foot);
+    };
+
+    // restart between update phases: text changes, screen off, firmware logo, back to the updates
+    const restart = (then) => {
+      page(S.restarting, '', false);
+      t.after(live(3000, 6000), () => {
+        blank(el);
+        t.after(live(1800, 3500), () => {
+          bootScreen(el, f, t, '', !w11);
+          t.after(live(5000, 10000), then);
+        });
+      });
+    };
+
+    let p = o.start;
+    const ends = o.flow === 'stuck' ? [99] : [30, 75, 100];
+    const work = () => { page(S.work(p), S.keep, true); t.after(live(1500, 4000), step); };
+    const step = () => {
+      const end = ends.find((e) => e > p) ?? 100;
+      // real installers crawl: mostly 1 % at a time, sometimes a jump, sometimes a long stall
+      const stall = Math.random() < 0.08 ? live(25000, 70000) : 0;
+      p = Math.min(end, p + (Math.random() < 0.15 ? 2 + Math.floor(Math.random() * 4) : 1));
+      l1.textContent = S.work(p);
+      if (p < end) return t.after(stall || live(2500, 11000), step);
+      if (o.flow === 'stuck') return; // 99 % forever
+      if (end < 100) return t.after(live(4000, 9000), () => restart(work));
+      if (o.flow === 'undo') return t.after(live(6000, 12000), undo);
+      t.after(live(4000, 9000), () => restart(() => { p = 0; work(); }));
+    };
+    const undo = () => {
+      page(S.fail, S.undo, false);
+      l2.insertAdjacentHTML('afterend', `<div>${S.off}</div>`);
+      t.after(live(30000, 60000), () => restart(() => {
+        page(S.fail, S.undo, false);
+        t.after(live(20000, 40000), () => restart(() => { p = 0; work(); }));
+      }));
+    };
+    page(S.work(p), S.keep, true);
+    t.after(o.flow === 'stuck' ? 2000 : live(6000, 20000), step);
     return t.clear;
   };
 
   R.freeze = (el, o, env) => {
-    if (o.cursor) el.style.cursor = 'none';
+    el.style.cursor = { busy: 'wait', hidden: 'none' }[o.pointer] || 'default';
     if (env.shot) div(el, `position:absolute;inset:0;background:#000 url("${env.shot}") center/100% 100% no-repeat`);
     else div(el, 'position:absolute;inset:0;background:#000');
     return null;

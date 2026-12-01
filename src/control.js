@@ -309,6 +309,39 @@
     toast.id = setTimeout(() => t.classList.remove('show'), 2600);
   }
 
+  // ---------- updates: found and downloaded in the background, one click installs ----------
+  const updBtn = $('upd'), updTxt = $('upd-txt');
+  let upd = null;
+  function renderUpdate(u) {
+    const prev = upd?.state;
+    upd = u;
+    if (u.state === 'dev') { updBtn.hidden = true; return; }
+    updBtn.hidden = false;
+    const label = {
+      idle: `Version ${u.version}`,
+      checking: 'Suche nach Updates …',
+      current: `Version ${u.version} ist aktuell`,
+      downloading: `Update ${u.next || ''} wird geladen ${u.percent || 0} %`,
+      ready: `Auf ${u.next} aktualisieren`,
+      error: 'Update-Suche fehlgeschlagen, nochmal',
+    }[u.state] || `Version ${u.version}`;
+    updTxt.textContent = label;
+    updBtn.dataset.state = u.state;
+    updBtn.disabled = u.state === 'checking' || u.state === 'downloading';
+    updBtn.style.setProperty('--p', String(u.state === 'downloading' ? (u.percent || 0) / 100 : u.state === 'ready' ? 1 : 0));
+    updBtn.title = u.state === 'ready' ? 'Dropdown schließt sich kurz und startet in der neuen Version' : u.state === 'error' ? (u.error || '') : 'Nach Updates suchen';
+    if (u.state === 'ready' && prev !== 'ready') {
+      toast(`Version ${u.next} ist bereit`);
+      if (!reduced) updBtn.animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.04)', offset: .6 }, { transform: 'scale(1)' }], { duration: 420, easing: EASE });
+    }
+  }
+  updBtn.addEventListener('click', () => {
+    if (upd?.state === 'ready') { updTxt.textContent = 'Wird installiert …'; updBtn.disabled = true; window.dropdown.installUpdate(); }
+    else window.dropdown.checkUpdate();
+  });
+  window.dropdown.onUpdate(renderUpdate);
+  window.dropdown.update().then(renderUpdate);
+
   // ---------- data in ----------
   function useInfo(next) {
     info = next;

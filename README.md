@@ -8,10 +8,16 @@ Lässt den Bildschirm kaputt aussehen: Pixel-Linie, die manchmal grün blitzt, F
 
 Fehler auf dem Panel und im Bildsignal lassen Maus und Tastatur durch, man arbeitet normal weiter.
 
-Bluescreen, Updates und Eingefroren laufen im Vollbild und sperren alles, bis die Tastenkombination kommt:
+Bluescreen, Updates und Eingefroren laufen im Vollbild über den ganzen Monitor, auch über die Taskleiste, und sperren alles, bis die Tastenkombination kommt:
 - Tastatur gesperrt (Windows-Taste, Alt+Tab, Strg+Umschalt+Esc, Alt+F4 …), Taskleiste ausgeblendet, Benachrichtigungen aus
 - Win+L, Task-Manager und Kennwort ändern sind abgeschaltet
 - Strg+Alt+Entf kann kein Programm verhindern. Dort bleiben nur Abmelden und Herunterfahren als Notausgang.
+
+**Bluescreen**: Vorher friert das Bild kurz ein, dann Absturz, Neustart, erneuter Absturz und am Ende die „Automatische Reparatur“ mit klickbaren Knöpfen. Wahlweise im klassischen Blau oder im neuen schwarzen Design.
+
+**Updates**: Fortschritt in unregelmäßigen Schritten, zwischendurch echte Neustarts mit Windows-Logo. Wahlweise hängt es bei 99 % oder scheitert am Ende mit „Änderungen werden rückgängig gemacht“.
+
+**Updates der App**: Dropdown sucht beim Start und alle drei Stunden nach einer neuen Version auf GitHub und lädt sie im Hintergrund. Oben rechts erscheint dann „Auf x.y.z aktualisieren“; ein Klick installiert sie und startet neu. Ohne Klick wird sie beim nächsten Beenden installiert.
 
 **Mit Windows starten** (oben): Aus, App öffnen oder direkt das zuletzt angewendete Fehlerbild zeigen.
 
@@ -24,4 +30,11 @@ npm install
 npm start        # App starten (baut vorher das Sperr-Hilfsprogramm)
 npm test         # Selbsttest der Effekte
 npm run dist     # Installer in dist/
+npm run release  # Version in package.json erhöhen, dann: Installer bauen und als GitHub-Release veröffentlichen (GH_TOKEN nötig)
+```
+
+Testen ohne Installation (eigenes Profil, stört ein installiertes Dropdown nicht):
+
+```
+$env:DROPDOWN_DEMO='[{"id":"bsod","kind":"screen","opts":{}}]'; npm start
 ```

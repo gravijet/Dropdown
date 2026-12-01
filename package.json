@@ -1,6 +1,6 @@
 {
   "name": "dropdown",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Simuliert realistische Bildschirm- und Windows-Fehler als Overlay. Beenden mit Strg+Alt+Umschalt+E.",
   "main": "main.js",
   "scripts": {
@@ -9,7 +9,9 @@
     "helper": "node scripts/build-helper.js",
     "prestart": "npm run helper",
     "predist": "npm run helper",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "release": "electron-builder --win nsis --publish always",
+    "prerelease": "npm run helper"
   },
   "author": "",
   "license": "UNLICENSED",
@@ -20,7 +22,8 @@
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.0",
-    "@fontsource-variable/sofia-sans-condensed": "^5.3.0"
+    "@fontsource-variable/sofia-sans-condensed": "^5.3.0",
+    "electron-updater": "^6.8.11"
   },
   "productName": "Dropdown",
   "private": true,
@@ -52,6 +55,18 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Dropdown",
       "artifactName": "Dropdown-Setup-${version}.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "drhochunendlich",
+        "repo": "Dropdown",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/drhochunendlich/Dropdown.git"
   }
 }

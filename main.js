@@ -15,6 +15,8 @@ let ending = false;
 let lastInfo = null; // preview shot, always taken while Dropdown itself is hidden
 const overlayData = new Map(); // webContents id -> what that overlay renders
 
+// dev test runs (DROPDOWN_DEMO) get their own profile, so they do not collide with an installed Dropdown
+if (!app.isPackaged && process.env.DROPDOWN_DEMO) app.setPath('userData', path.join(app.getPath('temp'), 'dropdown-demo'));
 if (!app.requestSingleInstanceLock()) app.quit();
 
 // ---------- lockdown while a full-screen scene runs ----------
@@ -68,8 +70,12 @@ function lockdown() {
   guard.stdin.on('error', () => {});
 }
 
-function holdInFront(win) {
-  if (guard && !win.isDestroyed()) guard.stdin.write(`focus ${win.getNativeWindowHandle().readBigUInt64LE(0)}\n`);
+// cover: pinned over the whole monitor including the taskbar; focus: also held in the foreground
+function pin(win, focus) {
+  if (!guard || win.isDestroyed()) return;
+  const h = win.getNativeWindowHandle().readBigUInt64LE(0);
+  guard.stdin.write(`cover ${h}\n`);
+  if (focus) guard.stdin.write(`focus ${h}\n`);
 }
 
 function release() {
@@ -137,6 +143,7 @@ function createControl() {
   });
   control.loadFile(path.join(__dirname, 'src', 'control.html'));
   control.once('ready-to-show', () => control.show());
+  control.webContents.once('did-finish-load', () => sendUpdate());
   control.on('closed', () => { control = null; app.quit(); });
 }
 
@@ -174,8 +181,11 @@ async function startOverlays(layers) {
     win.loadFile(path.join(__dirname, 'src', 'overlay.html'));
     win.once('ready-to-show', () => {
       if (!blocking) { win.setBounds(d.bounds); return win.showInactive(); }
+      win.setBounds(d.bounds);
       win.show();
-      if (isPrimary) { win.focus(); holdInFront(win); }
+      win.setFullScreen(true);
+      if (isPrimary) win.focus();
+      pin(win, isPrimary);
     });
     overlays.push(win);
   }
@@ -203,6 +213,40 @@ async function end() {
   control.focus();
 }
 
+// ---------- auto-update from GitHub releases ----------
+// Downloads new versions in the background; installs on the next quit or right away when asked.
+let updater = null;
+let upd = { state: app.isPackaged ? 'idle' : 'dev', version: app.getVersion() };
+function sendUpdate(next) {
+  if (next) upd = { ...upd, ...next };
+  if (control && !control.isDestroyed()) control.webContents.send('update', upd);
+}
+function checkUpdates() {
+  if (!updater || overlays.length || upd.state === 'downloading' || upd.state === 'ready') return;
+  updater.checkForUpdates().catch((e) => sendUpdate({ state: 'error', error: e.message }));
+}
+function setupUpdates() {
+  if (!app.isPackaged) return;
+  ({ autoUpdater: updater } = require('electron-updater'));
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = true;
+  updater.on('checking-for-update', () => sendUpdate({ state: 'checking' }));
+  updater.on('update-not-available', () => sendUpdate({ state: 'current', checked: Date.now() }));
+  updater.on('update-available', (i) => sendUpdate({ state: 'downloading', next: i.version, percent: 0 }));
+  updater.on('download-progress', (p) => sendUpdate({ state: 'downloading', percent: Math.round(p.percent) }));
+  updater.on('update-downloaded', (i) => sendUpdate({ state: 'ready', next: i.version }));
+  updater.on('error', (e) => sendUpdate({ state: 'error', error: e?.message || String(e) }));
+  setTimeout(checkUpdates, 4000);
+  setInterval(checkUpdates, 3 * 60 * 60 * 1000);
+}
+ipcMain.handle('update-get', () => upd);
+ipcMain.on('update-check', () => checkUpdates());
+ipcMain.on('update-install', () => {
+  if (upd.state !== 'ready' || overlays.length) return;
+  release();
+  setImmediate(() => updater.quitAndInstall(true, true)); // silent install, then start the new version
+});
+
 ipcMain.handle('init', () => lastInfo || previewInfo());
 ipcMain.handle('autostart-get', () => readAuto().mode);
 ipcMain.handle('autostart-set', (_e, mode, layers) => (['off', 'open', 'apply'].includes(mode) ? setAutostart(mode, layers) : { ok: false }));
@@ -224,7 +268,10 @@ app.whenReady().then(async () => {
   recover(); // in case Dropdown was killed while a scene was running
   if (!globalShortcut.register(HOTKEY, end)) console.error('[Dropdown] hotkey already taken:', HOTKEY);
   lastInfo = await previewInfo();
-  const auto = process.argv.includes('--autostart') ? readAuto() : null;
+  setupUpdates();
+  let auto = process.argv.includes('--autostart') ? readAuto() : null;
+  // dev only: DROPDOWN_DEMO='[{"id":"bsod","kind":"screen","opts":{}}]' starts a scene directly, for testing
+  if (!app.isPackaged && process.env.DROPDOWN_DEMO) auto = { mode: 'apply', layers: JSON.parse(process.env.DROPDOWN_DEMO) };
   if (auto?.mode === 'apply' && auto.layers?.length) pending = setTimeout(() => startOverlays(auto.layers), 2500);
   else createControl();
 });

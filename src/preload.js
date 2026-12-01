@@ -7,4 +7,8 @@ contextBridge.exposeInMainWorld('dropdown', {
   overlayInit: () => ipcRenderer.invoke('overlay-init'),
   autostart: () => ipcRenderer.invoke('autostart-get'),
   setAutostart: (mode, layers) => ipcRenderer.invoke('autostart-set', mode, layers),
+  update: () => ipcRenderer.invoke('update-get'),
+  onUpdate: (cb) => ipcRenderer.on('update', (_e, u) => cb(u)),
+  checkUpdate: () => ipcRenderer.send('update-check'),
+  installUpdate: () => ipcRenderer.send('update-install'),
 });
