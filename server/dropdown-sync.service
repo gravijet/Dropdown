@@ -5,9 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-# benj's gh login can read the private repo
+# benj (uid 0 on this server) has the gh login that can read the private repo
 User=benj
-Group=benj
 Environment=DROPDOWN_HOME=/var/www/dropdown
 ExecStart=/bin/bash /var/www/dropdown/repo/server/sync.sh
 NoNewPrivileges=yes
