@@ -1,6 +1,6 @@
 # Dropdown
 
-Website: https://benjaminberger.me/Dropdown/ (Quelle in `site/`, geht bei jedem Push auf main automatisch online)
+Website: Quelle in `site/`. Lokal ansehen: `Copy-Item src\effects.js site\`, dann `python -m http.server 8765 --directory site`
 
 Lässt den Bildschirm kaputt aussehen: Pixel-Linie, die manchmal grün blitzt, Farbstreifen, tote Pixel, Displaybruch, Druckstelle, Lichthöfe, eingebranntes Bild, Flackern, unscharfes, pixeliges oder farbstichiges Bild, Staub auf dem Glas, „Windows aktivieren“, Bluescreen, Update-Bildschirm und eingefrorenes Bild.
 
