@@ -286,3 +286,5 @@ html:not(.js) .beat { grid-area: auto; }
 @keyframes swing { from { transform: perspective(1600px) rotateY(-28deg) rotateX(14deg) translateX(12%) scale(.82); opacity: .15; } }
 @keyframes swing-flip { from { transform: perspective(1600px) rotateY(28deg) rotateX(14deg) translateX(-12%) scale(.82); opacity: .15; } }
 @keyframes lift { from { transform: perspective(1800px) rotateX(32deg) translateY(18%) scale(.88); opacity: .1; } }
+.legal { display: flex; gap: 22px; }
+

@@ -1,0 +1,16 @@
+[Unit]
+Description=dropdown.benjaminberger.at: pull the site and mirror the newest release
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# benj's gh login can read the private repo
+User=benj
+Group=benj
+Environment=DROPDOWN_HOME=/var/www/dropdown
+ExecStart=/bin/bash /var/www/dropdown/repo/server/sync.sh
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/www/dropdown /home/benj/.config/gh /home/benj/.cache
+PrivateTmp=yes

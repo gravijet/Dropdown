@@ -1,7 +1,6 @@
 (() => {
   'use strict';
   const E = window.DropdownEffects;
-  const REPO = 'drhochunendlich/Dropdown';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // The catalogue: real effects from the app; the line under each name is ours.
@@ -288,15 +287,6 @@
       for (let k = 0; k < rest.length; k += 6) { await Promise.all(rest.slice(k, k + 6).map(load)); draw(); }
     });
   })();
-
-  // ---------- download: straight to the newest installer ----------
-  fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((rel) => {
-      const exe = rel?.assets?.find((a) => a.name.endsWith('.exe'));
-      if (exe) document.querySelectorAll('[data-download]').forEach((a) => { a.href = exe.browser_download_url; });
-    })
-    .catch(() => {});
 
   // The hero line is the first defect: it appears once the headline is in.
   setTimeout(() => toggle('line', 'page', true), reduced ? 0 : 1300);
