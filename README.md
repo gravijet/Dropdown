@@ -1,6 +1,6 @@
 # Dropdown
 
-**[Dropdown für Windows herunterladen](https://github.com/gravijet/Dropdown/releases/latest)** (Installer `Dropdown-Setup-x.y.z.exe`, Windows 10 und 11)
+**[Website öffnen](https://dropdown.benjaminberger.at)** · **[Dropdown für Windows herunterladen](https://github.com/gravijet/Dropdown/releases/latest)** (Installer `Dropdown-Setup-x.y.z.exe`, Windows 10 und 11)
 
 Lässt den Bildschirm kaputt aussehen: Pixel-Linie, die manchmal grün blitzt, Farbstreifen, tote Pixel, Displaybruch, Druckstelle, Lichthöfe, eingebranntes Bild, Flackern, unscharfes, pixeliges oder farbstichiges Bild, Staub auf dem Glas, „Windows aktivieren“, Bluescreen, Update-Bildschirm und eingefrorenes Bild.
 
