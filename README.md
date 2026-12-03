@@ -1,6 +1,6 @@
 # Dropdown
 
-Website: https://dropdown.benjaminberger.at (Quelle in `site/`, der Server holt sie alle fünf Minuten von GitHub). Lokal ansehen: `Copy-Item src\effects.js site\`, dann `python -m http.server 8765 --directory site`
+**[Dropdown für Windows herunterladen](https://github.com/gravijet/Dropdown/releases/latest)** (Installer `Dropdown-Setup-x.y.z.exe`, Windows 10 und 11)
 
 Lässt den Bildschirm kaputt aussehen: Pixel-Linie, die manchmal grün blitzt, Farbstreifen, tote Pixel, Displaybruch, Druckstelle, Lichthöfe, eingebranntes Bild, Flackern, unscharfes, pixeliges oder farbstichiges Bild, Staub auf dem Glas, „Windows aktivieren“, Bluescreen, Update-Bildschirm und eingefrorenes Bild.
 
@@ -19,7 +19,7 @@ Bluescreen, Updates und Eingefroren laufen im Vollbild über den ganzen Monitor,
 
 **Updates**: Fortschritt in unregelmäßigen Schritten, zwischendurch echte Neustarts mit Windows-Logo. Wahlweise hängt es bei 99 % oder scheitert am Ende mit „Änderungen werden rückgängig gemacht“.
 
-**Updates der App**: Dropdown sucht beim Start und alle drei Stunden auf dropdown.benjaminberger.at/download nach einer neuen Version (der Server spiegelt alle fünf Minuten das neueste GitHub-Release, siehe `server/`) und lädt sie im Hintergrund. Oben rechts erscheint dann „Auf x.y.z aktualisieren“; ein Klick installiert sie und startet neu. Ohne Klick wird sie beim nächsten Beenden installiert.
+**Updates der App**: Dropdown sucht beim Start und alle drei Stunden nach einer neuen Version (der Update-Server spiegelt alle fünf Minuten das neueste GitHub-Release, siehe `server/`) und lädt sie im Hintergrund. Oben rechts erscheint dann „Auf x.y.z aktualisieren“; ein Klick installiert sie und startet neu. Ohne Klick wird sie beim nächsten Beenden installiert.
 
 **Mit Windows starten** (oben): Aus, App öffnen oder direkt das zuletzt angewendete Fehlerbild zeigen.
 
@@ -39,4 +39,11 @@ Testen ohne Installation (eigenes Profil, stört ein installiertes Dropdown nich
 
 ```
 $env:DROPDOWN_DEMO='[{"id":"bsod","kind":"screen","opts":{}}]'; npm start
+```
+
+Website lokal ansehen (Quelle in `site/`):
+
+```
+Copy-Item src\effects.js site\
+python -m http.server 8765 --directory site
 ```
