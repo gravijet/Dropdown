@@ -18,10 +18,11 @@ for (const d of E.DEFS) {
 const a = E.rng(42), b = E.rng(42);
 for (let i = 0; i < 100; i++) { const x = a(); assert.strictEqual(x, b()); assert(x >= 0 && x < 1); }
 
-const m = E.qrMatrix(7);
+const m = E.qrMatrix();
 assert.strictEqual(m.length, 25);
 for (const [ox, oy] of [[0, 0], [18, 0], [0, 18]]) {
   assert.strictEqual(m[oy][ox], 1); assert.strictEqual(m[oy + 1][ox + 1], 0); assert.strictEqual(m[oy + 3][ox + 3], 1);
 }
-assert.deepStrictEqual(E.qrMatrix(7), m, 'qr deterministic');
+assert.deepStrictEqual(E.qrMatrix(), m, 'qr deterministic');
+assert(m.every((r) => r.length === 25), 'qr square');
 console.log(`ok: ${E.DEFS.length} effects`);

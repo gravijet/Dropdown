@@ -1,6 +1,6 @@
 {
   "name": "dropdown",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Simuliert realistische Bildschirm- und Windows-Fehler als Overlay. Beenden mit Strg+Alt+Umschalt+E.",
   "main": "main.js",
   "scripts": {

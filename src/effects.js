@@ -81,25 +81,35 @@
     return r;
   }
 
-  // Looks like a real 25x25 QR code: finder, timing and alignment patterns, random data.
-  function qrMatrix(seed, n = 25) {
-    const r = rng(seed);
-    const m = Array.from({ length: n }, () => Array.from({ length: n }, () => (r() < 0.5 ? 1 : 0)));
-    const finder = (ox, oy) => {
-      for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) {
-        const X = ox + x, Y = oy + y;
-        if (X < 0 || Y < 0 || X >= n || Y >= n) continue;
-        const ring = Math.max(Math.abs(x - 3), Math.abs(y - 3));
-        m[Y][X] = x < 0 || y < 0 || x > 6 || y > 6 ? 0 : ring === 2 ? 0 : 1;
-      }
-    };
-    finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
-    for (let i = 8; i < n - 8; i++) { m[6][i] = i % 2 ? 0 : 1; m[i][6] = i % 2 ? 0 : 1; }
-    const c = n - 7;
-    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) m[c + y][c + x] = Math.max(Math.abs(x), Math.abs(y)) === 1 ? 0 : 1;
-    m[n - 8][8] = 1;
-    return m;
-  }
+  // A real QR code (version 2-M) that opens https://benjaminberger.at; regenerate with the qrcode npm package if the URL changes.
+  const QR_ROWS = [
+    '1111111000000000101111111',
+    '1000001001001011001000001',
+    '1011101011100010001011101',
+    '1011101010100111001011101',
+    '1011101011101010101011101',
+    '1000001011100101001000001',
+    '1111111010101010101111111',
+    '0000000011011000100000000',
+    '1011111000101110001111100',
+    '0011110110011000100100010',
+    '1111001100000111111011011',
+    '1000110010001011011000001',
+    '1011111011111110011010111',
+    '1000100101000000100101010',
+    '1010001000111011110111011',
+    '1001000011110011100110001',
+    '1000001100011110111110100',
+    '0000000011001011100011000',
+    '1111111000001100101010111',
+    '1000001011100000100011011',
+    '1011101010000101111110100',
+    '1011101011010100011011111',
+    '1011101011000111000001101',
+    '1000001001101001100111001',
+    '1111111011101110000111111',
+  ];
+  const qrMatrix = () => QR_ROWS.map((row) => [...row].map(Number));
 
   // ---------- definitions (drive the settings UI) ----------
   const SEED = { key: 'seed', type: 'seed', label: 'Variante' };
@@ -705,9 +715,9 @@
     });
   }
 
-  function qrCanvas(seed, f, env, fg) {
+  function qrCanvas(f, env, fg) {
     const q = document.createElement('canvas');
-    const m = qrMatrix(seed), cell = Math.max(1, Math.round(4.3 * f * env.dpr)), pad = cell;
+    const m = qrMatrix(), cell = Math.max(1, Math.round(4.3 * f * env.dpr)), pad = cell * 2; // 2-module quiet zone: with 1, scanners miss it at some sizes against the blue
     q.width = q.height = m.length * cell + pad * 2;
     q.style.cssText = `width:${q.width / env.dpr}px;height:${q.height / env.dpr}px;flex:none;image-rendering:pixelated`;
     const qc = q.getContext('2d');
@@ -746,7 +756,7 @@
         div(col, `font-size:${28.5 * f}px;line-height:1.34`, T.main);
         pct = div(col, `font-size:${28.5 * f}px;margin-top:${36 * f}px`, T.pct(0));
         const row = div(col, `display:flex;align-items:flex-start;gap:${18 * f}px;margin-top:${46 * f}px`);
-        row.appendChild(qrCanvas(o.seed, f, env, blue));
+        row.appendChild(qrCanvas(f, env, blue));
         const info = div(row, `font-size:${15.5 * f}px;line-height:1.4;padding-top:${2 * f}px`);
         div(info, '', T.info);
         div(info, `margin-top:${18 * f}px`, T.call);
